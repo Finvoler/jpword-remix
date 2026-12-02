@@ -1,5 +1,23 @@
 # JPWord Remix
 
+## Cantabile 本地合唱排练室
+
+新版工作台可在简谱与五线谱之间切换。导入一至四声部的 `.jpwabc` 后可以单听声部、循环指定小节、修改音高或导出 MIDI、MusicXML 与 MP3。新写的 4/4 谱还可以编辑相邻两音的时值。音符下方与上方的实心点分别表示低、高八度，每个点代表一个八度。曲目与修改保存在本机 SQLite 中。
+
+Mac 用户安装 Go 1.24 或以上版本以及 Xcode Command Line Tools 后，可双击根目录的 **启动工作台.command**。首次构建下载 SQLite 驱动。Windows 和 Linux 用户安装 Go 与支持 CGO 的 C 编译器后，在仓库根目录运行：
+
+```sh
+cd workbench
+go run .
+```
+
+打开 <http://127.0.0.1:9141>。默认数据库位于系统应用配置目录下的 `Finvoler/score/studio.sqlite`；可用 `go run . -port 9142 -data ./my-library` 指定位置。应用仅监听本机地址。原有 Vite/Electron 桌面版的构建与使用说明保留在下方。
+
+**开发与测试**　工作台附带可离线加载的浏览器资源。修改共享的 TypeScript 乐谱代码后，在根目录安装项目的 npm 依赖并运行 `node scripts/build-studio.mjs` 重新打包。在 `workbench` 目录运行 `go test ./...`；在根目录使用 Node 22.18+ 运行 `node --test workbench/tests/octaves.test.mjs` 可复查七个调域内的八度拼写。开源组件说明见 [workbench/licenses](workbench/licenses)。
+
+## 原版桌面工具
+
+
 JPWord Remix 是一个面向 `.jpwabc` 的本地工具，目标不是复刻完整 JP-Word，而是补上它在实际使用中最缺的两件事：
 
 1. 旧版 JP-Word 不能直接把“指定声部组合”导出成 MP3、MIDI、MusicXML 等文件。

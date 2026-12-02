@@ -1,5 +1,5 @@
 import { VoiceId, type NoteEvent, type NotationMark, type ProjectMeta, type ScoreMeasure, type ScoreProject, type ScoreRow, type ScoreSystem, type ScoreToken, type VoicePart } from "../../types";
-import { clampDurationBeats, tokenToMidi } from "../music/numeric";
+import { clampDurationBeats, parseDegree, tokenToMidi } from "../music/numeric";
 
 // Matches any JPW note token with timing annotation.
 // Group 1: opening slur parens  Group 2: token core (with optional # sharp prefix)
@@ -7,42 +7,10 @@ import { clampDurationBeats, tokenToMidi } from "../music/numeric";
 // Group 5: closing slur parens
 // The {C:N...} pattern handles all modifier variants: plain N, N,None, N,Other,
 // N(beat,breakdown,...), N(beats...),None, N,,  etc.
-const TOKEN_REGEX = /(\(*)?([#]?[A-Za-z]?[0-7][,']*[A-Za-z]?)([_\.-]*)\{C:([0-9.]+)(?:\([^}]*\))?[^}]*\}(\)*)/g;
+const TOKEN_REGEX = /(\(*)?([#b]?[gd]*[0-7][,'gd]*)([_\.-]*)\{C:([0-9.]+)(?:\([^}]*\))?[^}]*\}(\)*)/gi;
 const DEFAULT_BPM = 88;
 
 const genericVoiceLabels = ["声部一", "声部二", "声部三", "声部四"];
-
-function parseTokenCore(tokenCore: string): { accidental: "sharp" | "flat" | null; octaveShift: number } {
-  // Strip # (sharp) or b-before-digit (flat) prefix, then parse octave markers.
-  // JPW octave markers: ' or g (高) → +1 octave; , or d (低) → -1 octave
-  let accidental: "sharp" | "flat" | null = null;
-  let core = tokenCore;
-  if (core.startsWith("#")) {
-    accidental = "sharp";
-    core = core.slice(1);
-  } else if (/^b[1-7]/.test(core)) {
-    // 'b' immediately before a digit means flat accidental (not a g/d octave letter)
-    accidental = "flat";
-    core = core.slice(1);
-  }
-
-  const parts = core.match(/^([gd]?)[0-7]([,']*)([gd]?)$/i);
-  const prefix = parts?.[1]?.toLowerCase() ?? "";
-  const suffix = parts?.[3]?.toLowerCase() ?? "";
-  const octaveText = parts?.[2] ?? "";
-
-  const letterShift =
-    (prefix === "g" || suffix === "g" ? 1 : 0) -
-    (prefix === "d" || suffix === "d" ? 1 : 0);
-
-  return {
-    accidental,
-    octaveShift:
-      (octaveText.match(/'/g) ?? []).length -
-      (octaveText.match(/,/g) ?? []).length +
-      letterShift,
-  };
-}
 
 function median(values: number[]): number {
   if (!values.length) {
@@ -162,9 +130,9 @@ function splitMeasureSegments(rowLine: string): string[] {
 }
 
 function buildNotationMark(tokenCore: string, shape: string, slurStart: number, slurEnd: number): NotationMark {
-  const parsedTokenCore = parseTokenCore(tokenCore);
+  const parsedTokenCore = parseDegree(tokenCore);
   return {
-    degree: tokenCore.match(/[0-7]/)?.[0] ?? "0",
+    degree: String(parsedTokenCore.degree),
     accidental: parsedTokenCore.accidental,
     octaveShift: parsedTokenCore.octaveShift,
     underscoreCount: (shape.match(/_/g) ?? []).length,
@@ -270,7 +238,7 @@ export function parseJpwProject(rawText: string, fileName: string): ScoreProject
   let effectiveBlockRows: string[][];
   let voiceCount: number;
 
-  if (nonEmptyBlockRows.length === 1) {
+  if (nonEmptyBlockRows.length === 1 && !/\.StudioVoices=[2-4]/.test(rawText)) {
     // Single-voice file: one block contains all system rows sequentially
     voiceCount = 1;
     effectiveBlockRows = nonEmptyBlockRows[0].map((row) => [row]);

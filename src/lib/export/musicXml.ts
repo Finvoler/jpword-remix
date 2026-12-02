@@ -1,5 +1,5 @@
 import type { NoteEvent, ScoreProject, VoiceId } from "../../types";
-import { midiToPitch } from "../music/numeric";
+import { scoreSpelling } from "../music/numeric";
 
 interface TimelineItem {
   measureIndex: number;
@@ -17,19 +17,23 @@ function escapeXml(value: string): string {
     .replaceAll("'", "&apos;");
 }
 
-function durationToType(durationDivisions: number): string {
-  if (durationDivisions >= DIVISIONS * 4) return "whole";
-  if (durationDivisions >= DIVISIONS * 2) return "half";
-  if (durationDivisions >= DIVISIONS) return "quarter";
-  if (durationDivisions >= DIVISIONS / 2) return "eighth";
-  if (durationDivisions >= DIVISIONS / 4) return "16th";
-  return "32nd";
+function rhythmMarkup(duration: number): string {
+  const values: [number, string][] = [[4, "whole"], [2, "half"], [1, "quarter"], [.5, "eighth"], [.25, "16th"], [.125, "32nd"]];
+  for (const [beats, type] of values) {
+    for (let dots = 0; dots <= 2; dots++) {
+      if (Math.round(beats * (2 - 1 / 2 ** dots) * DIVISIONS) === duration) {
+        return `<type>${type}</type>${"<dot/>".repeat(dots)}`;
+      }
+    }
+  }
+  return "";
 }
+const keyFifths: Record<string, number> = {Cb:-7,Gb:-6,Db:-5,Ab:-4,Eb:-3,Bb:-2,F:-1,C:0,G:1,D:2,A:3,E:4,B:5,"F#":6,"C#":7};
 
-function buildNoteXml(event: NoteEvent, durationBeats: number, tieStart: boolean, tieStop: boolean): string {
-  const pitch = midiToPitch(event.midi);
+function buildNoteXml(tonic: string, event: NoteEvent, durationBeats: number, tieStart: boolean, tieStop: boolean): string {
+  const pitch = scoreSpelling(tonic, event.rawToken, event.midi).pitch!;
   const duration = Math.max(1, Math.round(durationBeats * DIVISIONS));
-  const type = durationToType(duration);
+  const rhythm = rhythmMarkup(duration);
   const tieMarkup = [
     tieStart ? '<tie type="start"/>' : '',
     tieStop ? '<tie type="stop"/>' : '',
@@ -46,20 +50,20 @@ function buildNoteXml(event: NoteEvent, durationBeats: number, tieStart: boolean
           <octave>${pitch.octave}</octave>
         </pitch>
         <duration>${duration}</duration>
-        <type>${type}</type>
         ${tieMarkup}
+        ${rhythm}
         ${notationMarkup}
       </note>`;
 }
 
 function buildRestXml(durationBeats: number): string {
   const duration = Math.max(1, Math.round(durationBeats * DIVISIONS));
-  const type = durationToType(duration);
+  const rhythm = rhythmMarkup(duration);
   return `
       <note>
         <rest/>
         <duration>${duration}</duration>
-        <type>${type}</type>
+        ${rhythm}
       </note>`;
 }
 
@@ -108,12 +112,15 @@ function buildPartMeasures(project: ScoreProject, events: NoteEvent[]): string {
       event.startBeats,
       event.durationBeats,
       project.meta.beatsPerMeasure,
-      (chunkDuration, isFirst, isLast) => buildNoteXml(event, chunkDuration, !isLast, !isFirst),
+      (chunkDuration, isFirst, isLast) => buildNoteXml(project.meta.tonic, event, chunkDuration, !isLast, !isFirst),
     );
 
     cursor = event.startBeats + event.durationBeats;
   });
 
+  if (cursor < project.durationBeats) {
+    pushTimelineItems(timelineItems, cursor, project.durationBeats - cursor, project.meta.beatsPerMeasure, (duration) => buildRestXml(duration));
+  }
   const totalMeasures = Math.max(1, Math.ceil(project.durationBeats / project.meta.beatsPerMeasure));
   const measures = Array.from({ length: totalMeasures }, (_, index) => index).map((measureIndex) => {
     const body = timelineItems
@@ -125,7 +132,7 @@ function buildPartMeasures(project: ScoreProject, events: NoteEvent[]): string {
       ? `
       <attributes>
         <divisions>${DIVISIONS}</divisions>
-        <key><fifths>0</fifths></key>
+        <key><fifths>${keyFifths[project.meta.tonic] ?? 0}</fifths></key>
         <time>
           <beats>${project.meta.beatsPerMeasure}</beats>
           <beat-type>${project.meta.beatUnit}</beat-type>

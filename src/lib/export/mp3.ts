@@ -9,7 +9,7 @@
  * CJS entry src/js/index.js where cross-file globals break.
  */
 import { Mp3Encoder } from "./lamejs-shim";
-import { beatToSeconds } from "../audio/playbackEngine";
+import { beatToSeconds } from "../music/timing";
 import type { ScoreProject, VoiceId, VoicePlaybackSettings } from "../../types";
 import { instrumentPresets } from "../../data/instruments";
 

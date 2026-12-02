@@ -1,3 +1,4 @@
+import { beatToSeconds } from "../music/timing";
 import * as Tone from "tone";
 import { instrumentPresets } from "../../data/instruments";
 import type { InstrumentId, ScoreProject, VoiceId, VoicePlaybackSettings } from "../../types";
@@ -12,9 +13,7 @@ const synthKinds = {
 let activeSynths: Tone.PolySynth[] = [];
 let activeParts: Tone.Part[] = [];
 
-export function beatToSeconds(beats: number, bpm: number): number {
-  return beats * (60 / bpm);
-}
+export { beatToSeconds } from "../music/timing";
 
 export function createInstrumentSynth(instrumentId: InstrumentId): Tone.PolySynth {
   const preset = instrumentPresets[instrumentId];

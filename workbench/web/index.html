@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Cantabile · 合唱排练室</title
+  ><link rel="stylesheet" href="style.css" />
+  <body
+    style="--paper: #f8f1e3; --dark: #433b53; --ink: #a94729; --accent: #e5bf9d"
+  >
+    <main>
+      <header>
+        <strong>Cantabile</strong><span>FINVOLER / LOCAL EDITION</span>
+      </header>
+      <section class="banner">
+        <div>
+          <h1>合唱排练室</h1>
+          <p>把谱子放上谱架，选好声部，从需要练习的小节开始。</p>
+        </div>
+        <img src="art/sculpture.svg" alt="" />
+      </section>
+      <div id="notice" role="status" aria-live="polite"></div>
+      <div class="grid">
+        <div>
+          <section class="panel">
+            <div class="row">
+              <h2 id="song"></h2>
+              <small id="meta"></small>
+            </div>
+            <div class="row">
+              <button id="previous" aria-label="上一小节">‹</button
+              ><span id="page"></span
+              ><button id="next" aria-label="下一小节">›</button
+              ><button id="mode">切换简谱</button>
+            </div>
+            <div id="sheet" style="overflow: auto"></div>
+            <div class="row">
+              <span id="selection">点一个音符校订音高</span
+              ><button id="lower">降半音</button
+              ><button id="raise">升半音</button><button id="undo">撤销</button
+              ><label id="lengthField" hidden
+                >时值（拍，自动调整相邻音）<select id="noteLength"></select
+              ></label>
+            </div>
+          </section>
+          <section class="panel">
+            <h2>声部调音台</h2>
+            <div id="voices"></div>
+            <div class="row">
+              <button id="play">播放本节</button
+              ><label
+                ><span
+                  ><input id="loop" type="checkbox" /> 循环本节</span
+                ></label
+              ><button id="whole">从本节连播</button
+              ><button id="stop">停止</button
+              ><label
+                >速度 BPM <input id="bpm" type="number" min="20" max="240"
+              /></label>
+            </div>
+          </section>
+        </div>
+        <aside>
+          <section class="panel">
+            <h2>我的曲库</h2>
+            <details>
+              <summary>写一首新谱</summary>
+              <label>曲名<input id="newtitle" value="排练草稿" /></label
+              ><label
+                >调号<select id="keyname">
+                  <option>C</option>
+                  <option>D</option>
+                  <option>E</option>
+                  <option>F</option>
+                  <option>G</option>
+                  <option>A</option>
+                  <option>Bb</option>
+                  <option>Eb</option>
+                </select></label
+              ><label
+                >每行一个声部，以 | 分小节<textarea id="phrase" rows="4">
+1 2 3 5 | 3 2 1-
+5, 7, 1 3 | 1 7, 1-</textarea></label
+              ><small
+                >每小节 4 拍。0 休止，逗号降八度，单引号升八度，_ 为半拍，-
+                延一拍，. 为附点。最多四声部。</small
+              >
+              <p><button id="write">把草稿放上谱架</button></p>
+            </details>
+            <label
+              >打开已保存乐谱<select id="library">
+                <option value="">选择乐谱</option>
+              </select></label
+            ><label
+              >导入 JP-Word<input
+                id="upload"
+                type="file"
+                accept=".jpwabc" /></label
+            ><label>作品名<input id="title" maxlength="80" /></label
+            ><button id="save">保存乐谱</button>
+          </section>
+          <section class="panel">
+            <h2>导出选中声部</h2>
+            <div class="row">
+              <button id="midi">MIDI</button><button id="xml">MusicXML</button
+              ><button id="mp3">MP3</button>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <script src="lame.min.js"></script>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
